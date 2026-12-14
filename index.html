@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Aquria 授权中转</title>
+</head>
+<body style="font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:90vh;background:#0f172a;color:#e2e8f0">
+<p id="msg">正在返回 Aquria…</p>
+<script>
+(function () {
+  var msg = document.getElementById('msg');
+  function fail(text) { msg.textContent = text; }
+  var params = new URLSearchParams(location.search);
+  var state = params.get('state') || '';
+  var dot = state.lastIndexOf('.');
+  if (dot < 0) return fail('缺少返回地址，请回到 Aquria 重新点「连接」。');
+  var raw = state.slice(dot + 1).replace(/-/g, '+').replace(/_/g, '/');
+  while (raw.length % 4) raw += '=';
+  var target;
+  try { target = new URL(atob(raw)); } catch (e) { return fail('返回地址无效，请回到 Aquria 重新点「连接」。'); }
+  var loopback = ['localhost', '127.0.0.1', '[::1]'].indexOf(target.hostname) >= 0;
+  var pathOk = /^\/api\/oauth\/(slack|google)\/callback$/.test(target.pathname);
+  if (!loopback || !/^https?:$/.test(target.protocol) || !pathOk || target.search || target.hash || target.username || target.password) {
+    return fail('返回地址不是本机的 Aquria，已拦截。');
+  }
+  target.search = location.search;
+  location.replace(target.href);
+})();
+</script>
+</body>
+</html>
